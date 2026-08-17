@@ -1,0 +1,227 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The Editor's Desk — AI Article Studio</title>
+<link href="https://fonts.googleapis.com/css2?family=Libre+Baskerville:wght@700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+:root{--bg:#0A0A0A;--paper:#121212;--border:#2A2A2A;--gold:#B8892B;--cream:#F2ECDC;--dim:#8A8A8A}
+*{box-sizing:border-box} body{margin:0;background:var(--bg);color:var(--cream);font-family:Inter,sans-serif}
+.main-title{font-family:'Libre Baskerville',serif;font-size:42px;font-weight:700;text-align:center;margin:0}
+.sub-title{font-size:11px;letter-spacing:4px;color:var(--gold);text-align:center;margin:6px 0 24px 0;text-transform:uppercase}
+.layout{max-width:1250px;margin:0 auto;padding:20px;display:grid;grid-template-columns:340px 1fr;gap:24px}
+@media(max-width:900px){.layout{grid-template-columns:1fr} .main-title{font-size:28px}}
+.card{border:1px solid var(--border);background:var(--paper);padding:18px;border-radius:8px}
+label{font-size:11px;letter-spacing:1px;color:var(--dim);text-transform:uppercase;display:block;margin-top:14px}
+input,select{width:100%;background:#0A0A0A;border:1px solid var(--border);color:var(--cream);padding:11px 12px;border-radius:6px;margin-top:6px;font-size:14px}
+input:focus,select:focus{outline:none;border-color:var(--gold)}
+button{border:none;border-radius:6px;padding:12px 16px;font-weight:700;cursor:pointer;font-size:14px}
+.btn-gold{background:var(--gold);color:#000;width:100%} .btn-ghost{background:transparent;border:1px solid var(--border);color:var(--cream)}
+.ticket{border:1.5px dashed var(--gold);border-radius:4px;padding:10px 16px;background:rgba(184,137,43,0.08);font-family:monospace;font-size:13px;margin-bottom:16px;display:flex;justify-content:space-between}
+pre{white-space:pre-wrap;background:#000;padding:20px;border-radius:6px;line-height:1.7;font-size:14px;border:1px solid var(--border)}
+.modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,0.88);backdrop-filter:blur(10px);display:flex;align-items:center;justify-content:center;z-index:9999;padding:20px}
+.modal{background:#151515;border:1px solid #333;border-radius:14px;max-width:440px;width:100%;padding:28px;box-shadow:0 20px 60px rgba(0,0,0,0.6)}
+.modal h2{margin:0 0 6px 0;font-family:'Libre Baskerville',serif;font-size:22px}
+.help{font-size:12px;color:var(--dim);line-height:1.5;margin:8px 0}
+.row{display:flex;gap:8px;align-items:flex-end} .row input{flex:1}
+.badge{display:inline-block;border:1px solid var(--gold);color:var(--gold);padding:3px 10px;border-radius:20px;font-size:11px}
+.telegram-box{margin-top:16px;padding:12px;background:rgba(0,136,204,0.08);border:1px solid rgba(0,136,204,0.3);border-radius:8px;font-size:12px}
+.telegram-box a{color:#2AABEE;text-decoration:none;font-weight:600}
+.status{padding:10px;border-radius:8px;font-size:13px;margin:8px 0} .ok{background:rgba(0,255,100,0.1);border:1px solid rgba(0,255,100,0.3)} .err{background:rgba(255,80,80,0.1);border:1px solid rgba(255,80,80,0.3)}
+</style>
+</head>
+<body>
+
+<div id="activationModal" class="modal-overlay">
+<div class="modal">
+<h2>🔑 Activate Your Studio</h2>
+<p class="help">Original Interface Preserved + Your own free Groq API = Zero cost for you</p>
+
+<div id="loginSection">
+<label>Step 1: Login with Gmail</label>
+<input id="userEmail" type="email" placeholder="yourname@gmail.com">
+<input id="userName" type="text" placeholder="Your name (optional)" style="margin-top:8px">
+<button class="btn-ghost" onclick="doLogin()" style="margin-top:8px">Continue with Gmail →</button>
+<div id="loginStatus"></div>
+<p class="help" style="margin-top:12px">Supabase Auth will handle Gmail login automatically. For Hostinger, we use simple email login (you can upgrade to Google OAuth later in Supabase dashboard).</p>
+</div>
+
+<div id="apiSection" style="display:none">
+<label>Step 2: Your Groq API Key (FREE)</label>
+<div class="row">
+<input id="groqKey" type="password" placeholder="gsk_xxxxxxxxxxxx">
+<a href="https://console.groq.com/keys" target="_blank"><button class="btn-ghost" style="width:auto;white-space:nowrap">Get Free API</button></a>
+</div>
+<p class="help">1. Go to <a href="https://console.groq.com/keys" target="_blank" style="color:#B8892B">console.groq.com/keys</a> → Create API Key<br>2. Copy key starting with gsk_ → Paste here<br>3. Key saved only in your browser, never on server</p>
+<button class="btn-gold" style="margin-top:14px" onclick="activate()">Save & Start Writing →</button>
+<div id="apiStatus"></div>
+
+<div class="telegram-box">
+💬 Need help / Updates?<br>
+Telegram: <a href="https://t.me/your_channel_here" id="tgLink" target="_blank">t.me/your_channel_here</a> (replace later)<br>
+Buy Lifetime $29: <a href="https://your-lemonsqueezy-link.lemonsqueezy.com/checkout" target="_blank" style="color:#B8892B">LemonSqueezy Checkout</a>
+</div>
+</div>
+</div>
+</div>
+
+<div style="padding:32px 20px 0 20px">
+<p class="main-title">📰 The Editor's Desk</p>
+<p class="sub-title">AI ARTICLE STUDIO — HOSTINGER EDITION</p>
+</div>
+
+<div class="layout">
+<div>
+<div class="card">
+<h3 style="margin:0 0 2px 0;font-family:'Libre Baskerville',serif">Assignment Brief</h3>
+<label>Article type</label>
+<select id="articleType"><option>Product Review</option><option>Movie Review</option><option>Where to Watch (Live Event)</option></select>
+<label id="topicLabel">Product name</label>
+<input id="topic" placeholder="e.g. Samsung Galaxy A56">
+<label>Target keyword (optional)</label>
+<input id="keyword" placeholder="e.g. Samsung Galaxy A56 review">
+<label>Target audience (optional)</label>
+<input id="audience" placeholder="e.g. budget-conscious young buyers">
+<label>Approximate length</label>
+<select id="wordCount"><option>800-1200</option><option selected>1200-1800</option><option>1800-2500</option></select>
+<label style="margin-top:16px"><input type="checkbox" id="useSearch" checked style="width:auto"> Look up current facts before writing (recommended)</label>
+<button class="btn-gold" style="margin-top:18px" onclick="generateArticle()">Generate Article</button>
+<div id="genStatus" class="help" style="margin-top:8px"></div>
+</div>
+<div class="card" style="margin-top:16px">
+<p style="font-size:12px;color:var(--dim);margin:0">Logged in: <span id="loggedEmail" style="color:var(--cream)">Not logged in</span> <span id="planBadge" class="badge">FREE</span></p>
+<button class="btn-ghost" style="margin-top:10px;font-size:12px" onclick="logout()">Logout / Change API Key</button>
+<p class="help" style="margin-top:8px">Backend URL: <span id="backendUrlDisplay" style="font-size:10px"></span></p>
+</div>
+</div>
+<div>
+<div class="card">
+<div style="display:flex;justify-content:space-between;align-items:center"><h3 style="margin:0;font-family:'Libre Baskerville',serif">Draft Preview</h3><button class="btn-ghost" style="width:auto;padding:6px 12px;font-size:12px" onclick="copyDraft()">Copy</button></div>
+<div id="ticket" class="ticket" style="display:none"><span id="wcDisplay">0 WORDS</span><span id="typeDisplay"></span><span id="dateDisplay"></span></div>
+<pre id="draft">Fill assignment brief and click Generate Article — your SEO article will appear here.
+
+Hostinger Deployment Ready.
+</pre>
+</div>
+</div>
+</div>
+
+<script>
+// CONFIG - YOU WILL EDIT THESE 2 LINES FOR HOSTINGER
+const BACKEND_URL = "https://your-backend.onrender.com"; // <-- Replace with your Render backend URL after deploy, or leave empty if backend and frontend same domain
+const SUPABASE_URL = ""; // Optional: Add Supabase URL if you want Google OAuth, else simple email login works
+const SUPABASE_KEY = "";
+
+document.getElementById('backendUrlDisplay').textContent = BACKEND_URL || window.location.origin;
+
+let currentUser = localStorage.getItem('ed_email')||'';
+let groqKeySaved = localStorage.getItem('ed_groq')||'';
+
+function apiUrl(path){ 
+  if(BACKEND_URL && BACKEND_URL.startsWith('http')) return BACKEND_URL + path;
+  return path;
+}
+
+function showModal(){ document.getElementById('activationModal').style.display='flex'; }
+function hideModal(){ document.getElementById('activationModal').style.display='none'; }
+
+function checkAuth(){
+  if(!currentUser || !groqKeySaved){
+    showModal();
+    if(currentUser){
+      document.getElementById('userEmail').value=currentUser;
+      document.getElementById('loginSection').style.display='none';
+      document.getElementById('apiSection').style.display='block';
+      document.getElementById('groqKey').value=groqKeySaved;
+      document.getElementById('loggedEmail').textContent=currentUser;
+    }
+  } else {
+    hideModal();
+    document.getElementById('loggedEmail').textContent=currentUser;
+    document.getElementById('planBadge').textContent='PRO';
+  }
+}
+checkAuth();
+
+async function doLogin(){
+  const email = document.getElementById('userEmail').value.trim().toLowerCase();
+  const name = document.getElementById('userName').value.trim();
+  if(!email.includes('@')){ document.getElementById('loginStatus').innerHTML='<div class="status err">❌ Valid Gmail required</div>'; return; }
+  localStorage.setItem('ed_email', email);
+  currentUser=email;
+  try{
+    await fetch(apiUrl('/api/auth/login'),{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({email, name})});
+  }catch(e){}
+  document.getElementById('loginSection').style.display='none';
+  document.getElementById('apiSection').style.display='block';
+  document.getElementById('loggedEmail').textContent=email;
+  document.getElementById('loginStatus').innerHTML='<div class="status ok">✅ Logged in: '+email+'</div>';
+}
+
+function activate(){
+  const key = document.getElementById('groqKey').value.trim();
+  if(!key.startsWith('gsk_')){ document.getElementById('apiStatus').innerHTML='<div class="status err">❌ Key must start with gsk_ - Click Get Free API button</div>'; return; }
+  localStorage.setItem('ed_groq', key);
+  groqKeySaved=key;
+  hideModal();
+  document.getElementById('planBadge').textContent='PRO';
+  document.getElementById('apiStatus').innerHTML='<div class="status ok">✅ Activated!</div>';
+}
+
+function logout(){
+  localStorage.removeItem('ed_groq');
+  groqKeySaved='';
+  showModal();
+  document.getElementById('loginSection').style.display='block';
+  document.getElementById('apiSection').style.display='none';
+}
+
+document.getElementById('articleType').addEventListener('change', function(){
+  const map = {"Product Review":"Product name","Movie Review":"Movie name","Where to Watch (Live Event)":"Event / match name"};
+  document.getElementById('topicLabel').textContent=map[this.value]||'Topic';
+});
+
+async function generateArticle(){
+  const out = document.getElementById('draft');
+  const status = document.getElementById('genStatus');
+  const groq = localStorage.getItem('ed_groq')||'';
+  const email = localStorage.getItem('ed_email')||'';
+  if(!email){ showModal(); status.textContent='Please login first'; return; }
+  if(!groq){ showModal(); status.textContent='Please add Groq API Key - Click Get Free API'; return; }
+  const topic = document.getElementById('topic').value.trim();
+  if(!topic){ status.textContent='❌ Enter topic'; return; }
+  out.textContent='⏳ Typesetting your draft with live web search... Wait 20-30 sec';
+  status.textContent='Generating...';
+  const body = {
+    article_type: document.getElementById('articleType').value,
+    topic: topic,
+    keyword: document.getElementById('keyword').value,
+    audience: document.getElementById('audience').value,
+    word_count: document.getElementById('wordCount').value,
+    use_search: document.getElementById('useSearch').checked,
+    groq_api_key: groq,
+    user_email: email
+  };
+  try{
+    const res = await fetch(apiUrl('/api/generate'),{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
+    const data = await res.json();
+    if(!res.ok){ status.textContent='❌ '+data.detail; out.textContent=data.detail; return; }
+    out.textContent=data.article;
+    document.getElementById('ticket').style.display='flex';
+    document.getElementById('wcDisplay').textContent=data.word_count+' WORDS';
+    document.getElementById('typeDisplay').textContent=body.article_type.toUpperCase();
+    document.getElementById('dateDisplay').textContent=new Date().toLocaleDateString();
+    status.textContent='✅ Done! '+data.word_count+' words - Live facts: '+(data.search_used?'Yes':'No');
+  }catch(e){ status.textContent='❌ Error: '+e+' - Check Backend URL is correct'; out.textContent='Error: '+e+'\nBackend URL: '+apiUrl('/api/generate'); }
+}
+
+function copyDraft(){
+  navigator.clipboard.writeText(document.getElementById('draft').textContent);
+  alert('Copied!');
+}
+</script>
+</body>
+</html>
